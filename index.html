@@ -564,7 +564,7 @@ function hurufDetail(m,i){var r=HRF[i];
 function hurufTab(){var m=h('div');
  if(!L||!W){m.appendChild(skel(8,1));return m}
  if(HSEL!==null)return hurufDetail(m,HSEL);
- m.appendChild(h('h2',{text:'Disjointed Letters'}));
+ m.appendChild(h('h2',{text:'Disjointed Letters'}));m.appendChild(vhead('41:3'));
  m.appendChild(h('p',{class:'mute',text:'The letters that open 29 surahs. Tap one to see the surahs that begin with it.'}));
  HRF.forEach(function(r,i){m.appendChild(h('button',{class:'nrow',onclick:function(){HSEL=i;render();window.scrollTo(0,0)}},h('span',{class:'nn',text:String(i+1)}),
   h('span',{class:'na'},r.a),h('span',{class:'nc',text:r.s.length+(r.s.length===1?' surah':' surahs')})))});
@@ -1654,7 +1654,7 @@ function wbFit(){var o=WBO,r=o.root.getBoundingClientRect(),minx=1e9,miny=1e9,ma
  if(minx>maxx){minx=0;miny=0;maxx=WB_W;maxy=WB_H}
  var bw=maxx-minx,bh=maxy-miny,sc=wbClamp(Math.min(1,(r.width-40)/bw,(r.height-110)/bh));
  o.d.v=[(r.width-bw*sc)/2-minx*sc,60+(r.height-60-bh*sc)/2-miny*sc,sc];wbView();wbSave()}
-function wbSize(){var o=WBO;if(!o)return;var r=o.root.getBoundingClientRect(),dpr=window.devicePixelRatio||1;[o.cv,o.gv].forEach(function(c){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)});o.dpr=dpr;wbDraw()}
+function wbSize(){var o=WBO;if(!o)return;var r=o.root.getBoundingClientRect(),dpr=Math.max(window.devicePixelRatio||1,2);dpr=Math.min(dpr,Math.sqrt(16e6/Math.max(1,r.width*r.height)));[o.cv,o.gv].forEach(function(c){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)});o.dpr=dpr;wbDraw()}
 function wbDraw(){var o=WBO;if(!o||o.raf)return;o.raf=requestAnimationFrame(function(){o.raf=0;wbPaint()})}
 function wbPaint(){var o=WBO;if(!o)return;var v=o.d.v,dpr=o.dpr||1,W=o.cv.width,H=o.cv.height;
  var g=o.gv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.setTransform(dpr,0,0,dpr,0,0);
@@ -1662,53 +1662,81 @@ function wbPaint(){var o=WBO;if(!o)return;var v=o.d.v,dpr=o.dpr||1,W=o.cv.width,
  var x0=((v[0]%step)+step)%step,y0=((v[1]%step)+step)%step;for(var x=x0;x<W/dpr;x+=step)for(var y=y0;y<H/dpr;y+=step){g.beginPath();g.arc(x,y,1.3,0,6.2832);g.fill()}
  var c=o.cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.setTransform(dpr,0,0,dpr,0,0);c.lineCap='round';c.lineJoin='round';
  var ink=getComputedStyle(o.root).color;
- function line(s){var p=s.p;c.strokeStyle=s.c||ink;c.fillStyle=s.c||ink;c.lineWidth=Math.max(.6,s.w*v[2]);
-  if(p.length<4){c.beginPath();c.arc(p[0]*v[2]+v[0],p[1]*v[2]+v[1],c.lineWidth/2,0,6.2832);c.fill();return}
-  c.beginPath();c.moveTo(p[0]*v[2]+v[0],p[1]*v[2]+v[1]);
-  for(var i=2;i<p.length-2;i+=2){var mx=(p[i]+p[i+2])/2,my=(p[i+1]+p[i+3])/2;c.quadraticCurveTo(p[i]*v[2]+v[0],p[i+1]*v[2]+v[1],mx*v[2]+v[0],my*v[2]+v[1])}
-  c.lineTo(p[p.length-2]*v[2]+v[0],p[p.length-1]*v[2]+v[1]);c.stroke()}
+ function line(s){var p=s.p,q=s.q||2,n=p.length/q,sc=v[2],col=s.c||ink;c.fillStyle=col;c.strokeStyle=col;
+  var pts=[],k;for(k=0;k<n;k++)pts.push([p[k*q]*sc+v[0],p[k*q+1]*sc+v[1],Math.max(.6,s.w*sc*(q===3?(.4+p[k*q+2]*1.1):1))]);
+  if(n<2){c.beginPath();c.arc(pts[0][0],pts[0][1],pts[0][2]/2,0,6.2832);c.fill();return}
+  for(var sp=0;sp<2&&pts.length>4&&pts.length<4000;sp++){var q2=pts.map(function(z){return z.slice()});for(k=1;k<pts.length-1;k++){q2[k][0]=(pts[k-1][0]+2*pts[k][0]+pts[k+1][0])/4;q2[k][1]=(pts[k-1][1]+2*pts[k][1]+pts[k+1][1])/4}pts=q2}
+  for(var it=0;it<3&&pts.length>2&&pts.length<4000;it++){var np=[pts[0]];for(k=0;k<pts.length-1;k++){var a=pts[k],b=pts[k+1];np.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1],.75*a[2]+.25*b[2]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1],.25*a[2]+.75*b[2]])}np.push(pts[pts.length-1]);pts=np}
+  var m=pts.length,L=[],R=[],nx,ny,dx,dy,l;
+  for(k=0;k<m;k++){var a0=pts[Math.max(0,k-2)],b0=pts[Math.min(m-1,k+2)];dx=b0[0]-a0[0];dy=b0[1]-a0[1];l=Math.hypot(dx,dy)||1;nx=-dy/l;ny=dx/l;var hw=pts[k][2]/2;L.push([pts[k][0]+nx*hw,pts[k][1]+ny*hw]);R.push([pts[k][0]-nx*hw,pts[k][1]-ny*hw])}
+  c.beginPath();c.moveTo(L[0][0],L[0][1]);for(k=1;k<m;k++)c.lineTo(L[k][0],L[k][1]);
+  c.arc(pts[m-1][0],pts[m-1][1],pts[m-1][2]/2,Math.atan2(L[m-1][1]-pts[m-1][1],L[m-1][0]-pts[m-1][0]),Math.atan2(R[m-1][1]-pts[m-1][1],R[m-1][0]-pts[m-1][0]),false);
+  for(k=m-1;k>=0;k--)c.lineTo(R[k][0],R[k][1]);
+  c.arc(pts[0][0],pts[0][1],pts[0][2]/2,Math.atan2(R[0][1]-pts[0][1],R[0][0]-pts[0][0]),Math.atan2(L[0][1]-pts[0][1],L[0][0]-pts[0][0]),false);
+  c.closePath();c.fill()}
  o.d.s.forEach(line);if(o.stroke)line(o.stroke)}
 function wbPt(e){var o=WBO,r=o.root.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
-function wbStart(e,x,y,pen){var o=WBO,v=o.d.v;o.stroke={c:o.color,w:o.wid/v[2],p:[(x-v[0])/v[2],(y-v[1])/v[2]],pen:pen};wbDraw()}
+function wbPr(e){var p=e.pressure;return e.pointerType==='pen'&&p>0?p:.5}
+function wbStart(e,x,y,pen){var o=WBO,v=o.d.v,pr=wbPr(e);o.pr=pr;o.stroke={c:o.color,w:o.wid/v[2]*1.15,q:3,p:[(x-v[0])/v[2],(y-v[1])/v[2],pr],pen:pen};wbDraw()}
 function wbErase(x,y){var o=WBO,v=o.d.v,wx=(x-v[0])/v[2],wy=(y-v[1])/v[2],r=18/v[2],n=o.d.s.length;
- o.d.s=o.d.s.filter(function(s){var p=s.p,rr=r+s.w/2;for(var i=0;i<p.length;i+=2)if(Math.abs(p[i]-wx)<rr&&Math.abs(p[i+1]-wy)<rr&&Math.hypot(p[i]-wx,p[i+1]-wy)<rr)return false;return true});
+ o.d.s=o.d.s.filter(function(s){var p=s.p,q=s.q||2,rr=r+s.w/2;for(var i=0;i<p.length;i+=q)if(Math.abs(p[i]-wx)<rr&&Math.abs(p[i+1]-wy)<rr&&Math.hypot(p[i]-wx,p[i+1]-wy)<rr)return false;return true});
  if(o.d.s.length!==n){o.dirty=true;wbDraw()}}
-function wbDown(e){var o=WBO;if(!o||e.target.closest('#wbt,.wbp'))return;e.preventDefault();var xy=wbPt(e),x=xy[0],y=xy[1],pen=e.pointerType==='pen';
+function wbDown(e){var o=WBO;if(!o||e.target.closest('#wbt,.wbp'))return;var tx=e.target.closest('.wbtx');if(tx&&document.activeElement===tx)return;e.preventDefault();if(document.activeElement&&document.activeElement.blur&&document.activeElement.classList&&document.activeElement.classList.contains('wbtx'))document.activeElement.blur();var xy=wbPt(e),x=xy[0],y=xy[1],pen=e.pointerType==='pen';
  if(!pen&&o.pen)return;
  if(!pen){o.pts[e.pointerId]={x:x,y:y};var ids=Object.keys(o.pts);
-  if(ids.length>=2){if(o.stroke&&!o.stroke.pen)o.stroke=null;o.drag=null;o.pan=null;o.erasing=false;var a=o.pts[ids[0]],b=o.pts[ids[1]];
+  if(ids.length>=2){if(o.stroke&&!o.stroke.pen)o.stroke=null;o.drag=null;o.pan=null;o.tp=null;o.erasing=false;var a=o.pts[ids[0]],b=o.pts[ids[1]];
    o.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,v:o.d.v.slice()};wbDraw();return}}
  try{o.root.setPointerCapture(e.pointerId)}catch(_){}
- if(pen){o.pen=e.pointerId;if(o.tool==='erase'){o.erasing=true;wbErase(x,y)}else wbStart(e,x,y,true);return}
+ if(pen&&o.tool==='text'){o.tp={x:x,y:y,m:false};return}
+ if(pen){o.pen=e.pointerId;o.pd={t:Date.now(),x:x,y:y,m:false};if(o.tool==='erase'||e.button===5||(e.buttons&32)){o.erasing=true;wbErase(x,y)}else wbStart(e,x,y,true);return}
  if(o.tool==='draw'){wbStart(e,x,y,false);return}
  if(o.tool==='erase'){o.erasing=true;wbErase(x,y);return}
+ if(tx){var tid=tx.getAttribute('data-t'),tt=wbText(tid);o.drag={k:'t'+tid,tid:tid,text:true,el:tx,sx:x,sy:y,ox:tt.x,oy:tt.y,moved:false,t:Date.now()};wbSelect('t'+tid);return}
+ if(o.tool==='text'){o.tp={x:x,y:y,m:false};return}
  var hd=e.target.closest('.wbh');if(hd){var hk=hd.parentNode.getAttribute('data-k');o.size={k:hk,sx:x,sy:y,z0:(o.d.z&&o.d.z[hk])||1};wbSelect(hk);return}
  var c=e.target.closest('.wbcard');
  if(c){var k=c.getAttribute('data-k');wbSelect(k),p=o.d.p[k];o.drag={k:k,el:c,sx:x,sy:y,ox:p[0],oy:p[1],moved:false,t:Date.now()};c.style.zIndex=++o.z}
  else{wbSelect(null);o.pan={sx:x,sy:y,tx:o.d.v[0],ty:o.d.v[1]}}}
 function wbMove(e){var o=WBO;if(!o)return;var xy=wbPt(e),x=xy[0],y=xy[1],pen=e.pointerType==='pen';
+ if(pen&&o.pd&&!o.pd.m&&Math.hypot(x-o.pd.x,y-o.pd.y)>6)o.pd.m=true;
  if(!pen){if(o.pts[e.pointerId]){o.pts[e.pointerId].x=x;o.pts[e.pointerId].y=y}
   if(o.pinch){var ids=Object.keys(o.pts);if(ids.length>=2){var a=o.pts[ids[0]],b=o.pts[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,p0=o.pinch,s0=p0.v[2],s1=wbClamp(s0*d/p0.d),wx=(p0.cx-p0.v[0])/s0,wy=(p0.cy-p0.v[1])/s0;o.d.v=[cx-wx*s1,cy-wy*s1,s1];wbView()}return}}
- if(o.stroke&&o.stroke.pen===pen){var v=o.d.v,list=(pen&&e.getCoalescedEvents)?e.getCoalescedEvents():[e];if(!list.length)list=[e];var r=o.root.getBoundingClientRect();
-  list.forEach(function(q){o.stroke.p.push((q.clientX-r.left-v[0])/v[2],(q.clientY-r.top-v[1])/v[2])});wbDraw();return}
+ if(o.stroke&&o.stroke.pen===pen){var v=o.d.v,list=(pen&&e.getCoalescedEvents)?e.getCoalescedEvents():[e];if(!list.length)list=[e];var r=o.root.getBoundingClientRect(),P=o.stroke.p,md=.8/v[2];
+  list.forEach(function(qe){var px=(qe.clientX-r.left-v[0])/v[2],py=(qe.clientY-r.top-v[1])/v[2],lx=P[P.length-3],ly=P[P.length-2];if(Math.hypot(px-lx,py-ly)<md)return;o.pr=o.pr*.6+wbPr(qe)*.4;P.push(px,py,o.pr)});wbDraw();return}
  if(o.erasing){wbErase(x,y);return}
  if(o.size){var zs=o.d.v[2],nz=Math.max(.6,Math.min(4,o.size.z0*(1+((x-o.size.sx)+(y-o.size.sy))/2/(WB_W*o.size.z0*zs))));if(!o.d.z)o.d.z={};o.d.z[o.size.k]=nz;wbApplyZ(o.size.k);return}
- if(o.drag){var dx=x-o.drag.sx,dy=y-o.drag.sy;if(!o.drag.moved&&Math.hypot(dx,dy)>6)o.drag.moved=true;if(o.drag.moved){var sc=o.d.v[2],np=[o.drag.ox+dx/sc,o.drag.oy+dy/sc];o.d.p[o.drag.k]=np;o.drag.el.style.left=np[0]+'px';o.drag.el.style.top=np[1]+'px'}return}
+ if(o.tp){if(Math.hypot(x-o.tp.x,y-o.tp.y)>8)o.tp.m=true;return}
+ if(o.drag){var dx=x-o.drag.sx,dy=y-o.drag.sy;if(!o.drag.moved&&Math.hypot(dx,dy)>6)o.drag.moved=true;if(o.drag.moved){var sc=o.d.v[2],np=[o.drag.ox+dx/sc,o.drag.oy+dy/sc];if(o.drag.text){var tt=wbText(o.drag.tid);tt.x=np[0];tt.y=np[1]}else o.d.p[o.drag.k]=np;o.drag.el.style.left=np[0]+'px';o.drag.el.style.top=np[1]+'px'}return}
  if(o.pan){o.d.v[0]=o.pan.tx+x-o.pan.sx;o.d.v[1]=o.pan.ty+y-o.pan.sy;wbView()}}
 function wbUp(e){var o=WBO;if(!o)return;var pen=e.pointerType==='pen';
  if(!pen){delete o.pts[e.pointerId];if(o.pinch){if(Object.keys(o.pts).length<2){o.pinch=null;wbSave()}return}}
- if(o.stroke&&o.stroke.pen===pen){if(o.stroke.p.length===2)o.stroke.p.push(o.stroke.p[0],o.stroke.p[1]);o.d.s.push(o.stroke);o.stroke=null;wbSave();wbDraw()}
+ var tap=pen&&o.pd&&!o.pd.m&&Date.now()-o.pd.t<320,dbl=tap&&o.lt&&Date.now()-o.lt.t<450&&Math.hypot(o.pd.x-o.lt.x,o.pd.y-o.lt.y)<40;
+ if(dbl){o.stroke=null;if(o.lt.s){var ix=o.d.s.indexOf(o.lt.s);if(ix>=0)o.d.s.splice(ix,1)}o.lt=null;o.erasing=false;wbTool(o.tool==='erase'?'draw':'erase');wbSave();wbDraw()}
+ else if(o.stroke&&o.stroke.pen===pen){o.d.s.push(o.stroke);if(tap)o.lt={t:Date.now(),x:o.pd.x,y:o.pd.y,s:o.stroke};else if(pen)o.lt=null;o.stroke=null;wbSave();wbDraw()}
+ else if(tap)o.lt={t:Date.now(),x:o.pd.x,y:o.pd.y,s:null};
+ if(pen)o.pd=null;
  if(pen)o.pen=0;
  if(o.erasing){o.erasing=false;if(o.dirty){o.dirty=false;wbSave()}}
  if(o.size){o.size=null;wbSave()}
- if(o.drag){var d=o.drag;o.drag=null;if(d.moved)wbSave();else if(Date.now()-d.t<600)openSheet(d.k)}
+ if(o.tp){var tp=o.tp;o.tp=null;if(!tp.m)wbAddText(tp.x,tp.y)}
+ if(o.drag){var d=o.drag;o.drag=null;if(d.moved)wbSave();else if(Date.now()-d.t<600){if(d.text)wbEdit(d.el);else openSheet(d.k)}}
  if(o.pan){o.pan=null;wbSave()}}
 function wbWheel(e){var o=WBO;if(!o)return;e.preventDefault();var v=o.d.v,xy=wbPt(e);
  if(e.ctrlKey||e.metaKey){var s1=wbClamp(v[2]*Math.exp(-e.deltaY*.01)),wx=(xy[0]-v[0])/v[2],wy=(xy[1]-v[1])/v[2];o.d.v=[xy[0]-wx*s1,xy[1]-wy*s1,s1]}
  else o.d.v=[v[0]-e.deltaX,v[1]-e.deltaY,v[2]];wbView();clearTimeout(o.ws);o.ws=setTimeout(wbSave,400)}
 function wbApplyZ(k){var o=WBO,el=o.cards[k];if(!el)return;var z=(o.d.z&&o.d.z[k])||1;el.style.width=(WB_W*z)+'px';el.style.padding=(10*z)+'px '+(14*z)+'px '+(12*z)+'px';el.firstChild.style.fontSize=(13*z)+'px';el.childNodes[1].style.fontSize=(21*z)+'px'}
-function wbSelect(k){var o=WBO;if(o.sel&&o.cards[o.sel])o.cards[o.sel].style.borderColor='var(--line)';o.sel=k;if(k&&o.cards[k])o.cards[k].style.borderColor='var(--gold)'}
-function wbZoomCard(f){var o=WBO;if(!o.d.z)o.d.z={};var ks=o.sel?[o.sel]:S.ses;ks.forEach(function(k){o.d.z[k]=Math.max(.6,Math.min(4,(o.d.z[k]||1)*f));wbApplyZ(k)});wbSave()}
+function wbSelect(k){var o=WBO;if(o.sel){var e=o.sel[0]==='t'?o.tels[o.sel.slice(1)]:o.cards[o.sel];if(e)e.style.borderColor=o.sel[0]==='t'?'transparent':'var(--line)'}o.sel=k;if(k){var e2=k[0]==='t'?o.tels[k.slice(1)]:o.cards[k];if(e2)e2.style.borderColor='var(--gold)'}}
+function wbText(id){var o=WBO,r=null;o.d.t.forEach(function(t){if(t.id===id)r=t});return r}
+function wbZoomCard(f){var o=WBO;if(!o.d.z)o.d.z={};
+ if(o.sel&&o.sel[0]==='t'){var t=wbText(o.sel.slice(1));if(t){t.sz=Math.max(10,Math.min(240,Math.round(t.sz*f)));o.tels[t.id].style.fontSize=t.sz+'px';wbSave()}return}
+ var ks=o.sel?[o.sel]:S.ses;ks.forEach(function(k){o.d.z[k]=Math.max(.6,Math.min(4,(o.d.z[k]||1)*f));wbApplyZ(k)});wbSave()}
+function wbTextEl(t){var o=WBO,el=h('div',{class:'wbtx',dir:'auto','data-t':t.id,style:'position:absolute;left:'+t.x+'px;top:'+t.y+'px;min-width:56px;width:max-content;max-width:600px;padding:6px 10px;border:2px dashed transparent;border-radius:8px;font-size:'+t.sz+'px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:'+(t.c||'var(--ink)')+';cursor:grab;outline:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default',text:t.s||''});
+ el.addEventListener('blur',function(){el.contentEditable='false';t.s=el.innerText.replace(/\n+$/,'');if(!t.s.trim()){wbDelText(t.id);return}wbSave()});
+ o.tels[t.id]=el;o.world.appendChild(el);return el}
+function wbEdit(el){el.contentEditable='true';el.focus();try{var r=document.createRange();r.selectNodeContents(el);r.collapse(false);var sl=getSelection();sl.removeAllRanges();sl.addRange(r)}catch(e){}}
+function wbDelText(id){var o=WBO;if(!o)return;var el=o.tels[id];if(el)el.remove();delete o.tels[id];o.d.t=o.d.t.filter(function(t){return t.id!==id});if(o.sel==='t'+id)o.sel=null;wbSave()}
+function wbAddText(x,y){var o=WBO,v=o.d.v,t={id:Date.now()+'',x:(x-v[0])/v[2],y:(y-v[1])/v[2],sz:Math.max(18,Math.min(120,Math.round(26/v[2]))),c:o.color||0,s:''};
+ o.d.t.push(t);var el=wbTextEl(t);wbSelect('t'+t.id);o.tool='move';wbMark();setTimeout(function(){wbEdit(el)},30)}
 function wbCard(k){var el=h('div',{class:'wbcard','data-k':k,style:'position:absolute;left:'+((WBO.d.p[k]||[0])[0])+'px;top:'+((WBO.d.p[k]||[0,0])[1])+'px;width:'+WB_W+'px;box-sizing:border-box;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 14px 12px;box-shadow:0 3px 14px rgba(0,0,0,.18);cursor:grab'},
   h('div',{class:'mute',style:'font-size:13px;margin:0 0 4px;pointer-events:none',text:vlabel(k)}),
   h('p',{class:'ar',style:'margin:0;font-size:21px;line-height:2;pointer-events:none;direction:rtl',text:vtext(k)}),
@@ -1718,22 +1746,22 @@ function wbAddVerses(txt){var o=WBO,out=[],bad=[];txt.split(/[,;،\s]+/).forEach
  out.forEach(function(k){if(o.cards[k])return;if(S.ses.indexOf(k)<0)toggleSes(k);var el=wbCard(k);o.cards[k]=el;o.world.appendChild(el);wbApplyZ(k);n++;o.added=1});
  if(n){wbPlace();wbFit()}return{n:n,bad:bad}}
 function wbTool(t){var o=WBO;o.tool=t;wbMark()}
-function wbMark(){var o=WBO;if(!o)return;['move','draw','erase'].forEach(function(t){var b=o.btn[t];b.style.background=o.tool===t?'var(--gold)':'';b.style.color=o.tool===t?'#fff':''});
+function wbMark(){var o=WBO;if(!o)return;['move','draw','erase','text'].forEach(function(t){var b=o.btn[t];b.style.background=o.tool===t?'var(--gold)':'';b.style.color=o.tool===t?'#fff':''});
  o.cb.forEach(function(b,i){b.style.outline=(o.color===WB_COLORS[i])?'3px solid var(--gold)':'none'});o.wb.textContent=o.wid>3?'━':'─'}
 function closeWB(){var o=WBO;if(!o)return;wbSave();var ad=o.added;cancelAnimationFrame(o.raf);window.removeEventListener('resize',wbSize);window.removeEventListener('orientationchange',wbSize);o.root.remove();WBO=null;window.__wbOn=0;if(ad)try{render(true)}catch(e){}}
-function openWB(){if(!S.ses.length)return;closeWB();var key=wbKey(),all=ld('qwb',{}),d=all[key]||{p:{},s:[],v:null};
+function openWB(){if(!S.ses.length)return;closeWB();var key=wbKey(),all=ld('qwb',{}),d=all[key]||{p:{},s:[],v:null};if(!d.t)d.t=[];
  Object.keys(d.p).forEach(function(k){if(S.ses.indexOf(k)<0)delete d.p[k]});
  var root=h('div',{id:'wb',style:'position:fixed;inset:0;z-index:15;background:var(--bg);color:var(--ink);touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden'});
  var gv=h('canvas',{style:'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'}),cv=h('canvas',{style:'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2'}),world=h('div',{style:'position:absolute;left:0;top:0;transform-origin:0 0;z-index:1'});
- var o=WBO={key:key,d:d,root:root,gv:gv,cv:cv,world:world,tool:'move',color:0,wid:3,pts:{},cards:{},btn:{},cb:[],z:10,raf:0,stroke:null};
+ var o=WBO={key:key,d:d,root:root,gv:gv,cv:cv,world:world,tool:'move',color:0,wid:3,pts:{},cards:{},tels:{},btn:{},cb:[],z:10,raf:0,stroke:null};
  root.appendChild(gv);root.appendChild(world);root.appendChild(cv);
  S.ses.forEach(function(k){var el=wbCard(k);o.cards[k]=el;world.appendChild(el)});
  function tb(txt,fn,extra){var b=h('button',{class:'btn alt mini',text:txt,style:'flex:none;'+(extra||'')});b.addEventListener('click',function(ev){ev.stopPropagation();fn(b)});return b}
  var bar=h('div',{id:'wbt',style:'position:absolute;top:0;left:0;right:0;z-index:5;display:flex;gap:8px;align-items:center;overflow-x:auto;white-space:nowrap;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:var(--panel);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch;touch-action:pan-x'});
  bar.appendChild(tb('✕',closeWB,'width:40px;font-size:18px'));
  o.btn.move=tb('✋ Move',function(){wbTool('move')});o.btn.draw=tb('✎ Draw',function(){wbTool('draw')});o.btn.erase=tb('⌫ Erase',function(){wbTool('erase')});
- bar.appendChild(o.btn.move);bar.appendChild(o.btn.draw);bar.appendChild(o.btn.erase);
- WB_COLORS.forEach(function(c,i){var b=h('button',{'aria-label':'Colour',style:'flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);padding:0;background:'+(c||'var(--ink)')});b.addEventListener('click',function(ev){ev.stopPropagation();o.color=c;if(o.tool==='erase')o.tool='draw';wbMark()});o.cb.push(b);bar.appendChild(b)});
+ o.btn.text=tb('Text',function(){wbTool('text')});bar.appendChild(o.btn.move);bar.appendChild(o.btn.draw);bar.appendChild(o.btn.erase);bar.appendChild(o.btn.text);
+ WB_COLORS.forEach(function(c,i){var b=h('button',{'aria-label':'Colour',style:'flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);padding:0;background:'+(c||'var(--ink)')});b.addEventListener('click',function(ev){ev.stopPropagation();o.color=c;if(o.sel&&o.sel[0]==='t'){var tt=wbText(o.sel.slice(1));if(tt){tt.c=c;o.tels[tt.id].style.color=c||'var(--ink)';wbSave()}}else if(o.tool==='erase')o.tool='draw';wbMark()});o.cb.push(b);bar.appendChild(b)});
  o.wb=tb('─',function(){o.wid=o.wid>3?3:7;wbMark()},'font-size:18px');bar.appendChild(o.wb);
  var vp=h('div',{class:'wbp',style:'position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);left:10px;right:10px;max-width:420px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:none'});
  var vin=h('input',{type:'text',placeholder:'e.g. 2:255 or 2:255-257, 3:18',style:'width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:inherit'}),vms=h('div',{class:'mute',style:'font-size:13px;margin:8px 0 0'});
@@ -1742,6 +1770,7 @@ function openWB(){if(!S.ses.length)return;closeWB();var key=wbKey(),all=ld('qwb'
  vp.appendChild(vin);vp.appendChild(h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn',text:'Add to whiteboard',onclick:vgo}),h('button',{class:'btn alt',text:'Close',onclick:function(){vp.style.display='none'}})));vp.appendChild(vms);root.appendChild(vp);
  bar.appendChild(tb('＋ Verse',function(){vp.style.display=vp.style.display==='none'?'block':'none';if(vp.style.display==='block')setTimeout(function(){vin.focus()},50)}));
  bar.appendChild(tb('A＋',function(){wbZoomCard(1.25)},'font-size:16px'));bar.appendChild(tb('A−',function(){wbZoomCard(.8)},'font-size:16px'));
+ bar.appendChild(tb('Delete text',function(){if(o.sel&&o.sel[0]==='t')wbDelText(o.sel.slice(1))}));
  bar.appendChild(tb('↶ Undo',function(){if(o.d.s.length){o.d.s.pop();wbSave();wbDraw()}}));
  bar.appendChild(tb('⤢ Fit',wbFit));
  bar.appendChild(tb('⊞ Arrange',function(){o.d.p={};wbPlace();wbFit()}));
@@ -1753,7 +1782,7 @@ function openWB(){if(!S.ses.length)return;closeWB();var key=wbKey(),all=ld('qwb'
  ['touchstart','touchmove','touchend'].forEach(function(t){root.addEventListener(t,function(e){e.stopPropagation()},{passive:true})});
  root.addEventListener('contextmenu',function(e){e.preventDefault()});
  document.body.appendChild(root);window.__wbOn=1;window.addEventListener('resize',wbSize);window.addEventListener('orientationchange',function(){setTimeout(wbSize,300)});
- Object.keys(o.cards).forEach(wbApplyZ);wbPlace();wbSize();wbMark();if(!d.v)wbFit();else wbView();wbSave()}
+ Object.keys(o.cards).forEach(wbApplyZ);d.t.forEach(wbTextEl);wbPlace();wbSize();wbMark();if(!d.v)wbFit();else wbView();wbSave()}
 
 /* ===== English / Arabic interface ===== */
 var LANG=(function(){try{return localStorage.getItem('qlang')==='ar'?'ar':'en'}catch(e){return 'en'}})();
@@ -1869,7 +1898,7 @@ P.push([/^(\d+) verses? found\. Tap one to insert it\.$/,function(m){return 'ت�
 P.push([/^Merged (\d+) sessions\.$/,function(m){return 'تم دمج '+m[1]+' جلسات.'}]);
 P.push([/^Duplicated (\d+) sessions\.$/,function(m){return 'تم تكرار '+m[1]+' جلسات.'}]);
 P.push([/^Copied (\d+) sessions to the clipboard\.$/,function(m){return 'تم نسخ '+m[1]+' جلسات إلى الحافظة.'}]);
-Object.assign(D,{'The letters that open 29 surahs. Tap one to see the surahs that begin with it.':'الحروف التي تفتتح بها 29 سورة. اضغط على أحدها لترى السور التي تبدأ به.','Disjointed Letters':'الحروف المقطعة','‹ All letters':'‹ كل الحروف','Tap a surah to open every verse about this person in it, in order, including the verses that only mention the name.':'اضغط على سورة لترى كل آياتها التي تتحدث عن هذا الشخص بالترتيب، بما فيها الآيات التي تذكر الاسم فقط.','Add all to session':'أضف الكل إلى الجلسة','The letters that open 29 surahs. Tap one to see every surah that begins with it, with an introduction to each.':'الحروف التي تفتتح بها 29 سورة. اضغط على أحدها لترى كل السور التي تبدأ به، مع مقدمة لكل سورة.','Read the full introduction':'اقرأ المقدمة كاملة','Go to the surah':'اذهب إلى السورة','The surah that begins with these letters.':'السورة التي تبدأ بهذه الحروف.','Introduction · Ibn Ashur (OCR text, may contain errors)':'مقدمة السورة · ابن عاشور (نص ممسوح ضوئيًا وقد يحتوي أخطاء)','The introduction could not be loaded.':'تعذر تحميل المقدمة.','No introduction available.':'لا توجد مقدمة.','＋ Verse':'＋ آية','Add to whiteboard':'أضف إلى السبورة','e.g. 2:255 or 2:255-257, 3:18':'مثال: 2:255 أو 2:255-257 أو 3:18','Type a verse like 2:255':'اكتب آية مثل 2:255','Whiteboard':'السبورة','✋ Move':'✋ تحريك','✎ Draw':'✎ رسم','⌫ Erase':'⌫ ممحاة','↶ Undo':'↶ تراجع','⤢ Fit':'⤢ ملاءمة','⊞ Arrange':'⊞ ترتيب','Clear drawing':'مسح الرسم','Tap again to clear':'اضغط مرة أخرى للمسح','Pencil draws · fingers move verses and pan · pinch out for more space':'القلم للرسم · الأصابع لتحريك الآيات والتنقل · صغّر بالقرص للحصول على مساحة أكبر','Notes & more':'الملاحظات والمزيد','The English translation could not be loaded.':'تعذر تحميل الترجمة الإنجليزية.','Delete':'حذف','Delete selected':'حذف المحدد'});P.push([/^Tap again to delete (\d+)$/,function(m){return 'اضغط مرة أخرى لحذف '+m[1]}]);P.push([/^Deleted (\d+) sessions\.$/,function(m){return 'تم حذف '+m[1]+' جلسات.'}]);P.push([/^Added (\d+) verses?\.$/,function(m){return 'تمت إضافة '+m[1]+' آية.'}]);P.push([/^Could not find: (.+)$/,function(m){return 'تعذر العثور على: '+m[1]}]);P.push([/^The (\d+) surahs that begin with these letters, in Mushaf order\..*$/,function(m){return m[1]+' سور تبدأ بهذه الحروف، بترتيب المصحف. تظهر لكل سورة آيتها الأولى ثم مقدمة من تفسير التحرير والتنوير لابن عاشور.'}]);P.push([/^(\d+) surahs?$/,function(m){return m[1]+(m[1]==='1'?' سورة':' سور')}]);P.push([/^Save as one note on (\d+) verses$/,function(m){return 'احفظ كملاحظة واحدة على '+m[1]+' آية'}]);P.push([/^Saved as one note on (\d+) verses\.$/,function(m){return 'تم الحفظ كملاحظة واحدة على '+m[1]+' آية.'}]);P.push([/^Saved on (\d+) verses\.$/,function(m){return 'تم الحفظ على '+m[1]+' آية.'}]);
+Object.assign(D,{'Text':'نص','Delete text':'حذف النص','The letters that open 29 surahs. Tap one to see the surahs that begin with it.':'الحروف التي تفتتح بها 29 سورة. اضغط على أحدها لترى السور التي تبدأ به.','Disjointed Letters':'الحروف المقطعة','‹ All letters':'‹ كل الحروف','Tap a surah to open every verse about this person in it, in order, including the verses that only mention the name.':'اضغط على سورة لترى كل آياتها التي تتحدث عن هذا الشخص بالترتيب، بما فيها الآيات التي تذكر الاسم فقط.','Add all to session':'أضف الكل إلى الجلسة','The letters that open 29 surahs. Tap one to see every surah that begins with it, with an introduction to each.':'الحروف التي تفتتح بها 29 سورة. اضغط على أحدها لترى كل السور التي تبدأ به، مع مقدمة لكل سورة.','Read the full introduction':'اقرأ المقدمة كاملة','Go to the surah':'اذهب إلى السورة','The surah that begins with these letters.':'السورة التي تبدأ بهذه الحروف.','Introduction · Ibn Ashur (OCR text, may contain errors)':'مقدمة السورة · ابن عاشور (نص ممسوح ضوئيًا وقد يحتوي أخطاء)','The introduction could not be loaded.':'تعذر تحميل المقدمة.','No introduction available.':'لا توجد مقدمة.','＋ Verse':'＋ آية','Add to whiteboard':'أضف إلى السبورة','e.g. 2:255 or 2:255-257, 3:18':'مثال: 2:255 أو 2:255-257 أو 3:18','Type a verse like 2:255':'اكتب آية مثل 2:255','Whiteboard':'السبورة','✋ Move':'✋ تحريك','✎ Draw':'✎ رسم','⌫ Erase':'⌫ ممحاة','↶ Undo':'↶ تراجع','⤢ Fit':'⤢ ملاءمة','⊞ Arrange':'⊞ ترتيب','Clear drawing':'مسح الرسم','Tap again to clear':'اضغط مرة أخرى للمسح','Pencil draws · fingers move verses and pan · pinch out for more space':'القلم للرسم · الأصابع لتحريك الآيات والتنقل · صغّر بالقرص للحصول على مساحة أكبر','Notes & more':'الملاحظات والمزيد','The English translation could not be loaded.':'تعذر تحميل الترجمة الإنجليزية.','Delete':'حذف','Delete selected':'حذف المحدد'});P.push([/^Tap again to delete (\d+)$/,function(m){return 'اضغط مرة أخرى لحذف '+m[1]}]);P.push([/^Deleted (\d+) sessions\.$/,function(m){return 'تم حذف '+m[1]+' جلسات.'}]);P.push([/^Added (\d+) verses?\.$/,function(m){return 'تمت إضافة '+m[1]+' آية.'}]);P.push([/^Could not find: (.+)$/,function(m){return 'تعذر العثور على: '+m[1]}]);P.push([/^The (\d+) surahs that begin with these letters, in Mushaf order\..*$/,function(m){return m[1]+' سور تبدأ بهذه الحروف، بترتيب المصحف. تظهر لكل سورة آيتها الأولى ثم مقدمة من تفسير التحرير والتنوير لابن عاشور.'}]);P.push([/^(\d+) surahs?$/,function(m){return m[1]+(m[1]==='1'?' سورة':' سور')}]);P.push([/^Save as one note on (\d+) verses$/,function(m){return 'احفظ كملاحظة واحدة على '+m[1]+' آية'}]);P.push([/^Saved as one note on (\d+) verses\.$/,function(m){return 'تم الحفظ كملاحظة واحدة على '+m[1]+' آية.'}]);P.push([/^Saved on (\d+) verses\.$/,function(m){return 'تم الحفظ على '+m[1]+' آية.'}]);
 function tr(s){var t=s.trim();if(!t)return s;var o=D[t];if(o===undefined&&t.indexOf(' · ')>0&&/^(\d+ (verses?|related|hadith)|not stated)( · .*)*$/.test(t)){o=t.split(' · ').map(function(x){var y=tr(x);return y}).join(' · ')}if(o===undefined)for(var i=0;i<P.length;i++){var m=t.match(P[i][0]);if(m){o=P[i][1](m);break}}
  if(o===undefined)return s;var lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0];return lead+nd(o)+trail}
 window.tr=tr;
