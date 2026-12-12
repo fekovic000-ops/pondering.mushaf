@@ -1410,11 +1410,11 @@ document.addEventListener('touchend',function(e){if(!on)return;on=false;if(e.tou
 
 /* Tafsir al-Tahrir wa al-Tanwir (Ibn Ashur), vol. 1 - per verse */
 var TFC={},TFPm={},TFE='';
-var TSRC={ibn:{t:'Tafsir al-Tahrir wa al-Tanwir',d:'tahrir',z:'TFZS',c:'Ibn Ashur, al-Tahrir wa al-Tanwir (al-Dar al-Tunisiyya, Tunis)'},qur:{t:'Tafsir al-Qurtubi (al-Jami li-Ahkam al-Quran)',d:'qurtubi',z:'QTZS',c:'al-Qurtubi, al-Jami li-Ahkam al-Quran (Dar al-Kutub al-Misriyya, Cairo, 2nd ed.)'}};
+var TSRC={ibn:{t:'Tafsir al-Tahrir wa al-Tanwir',d:'tahrir',g:[1, 2, 3, 4, 6, 7, 9, 12, 17, 22, 27, 33, 39, 45, 57, 74],z:'TFZS',c:'Ibn Ashur, al-Tahrir wa al-Tanwir (al-Dar al-Tunisiyya, Tunis)'},qur:{t:'Tafsir al-Qurtubi (al-Jami li-Ahkam al-Quran)',d:'qurtubi',g:[1, 2, 3, 4, 5, 7, 12, 18, 24, 33, 44, 68],z:'QTZS',c:'al-Qurtubi, al-Jami li-Ahkam al-Quran (Dar al-Kutub al-Misriyya, Cairo, 2nd ed.)'}};
 function tfHas(k){var a=String(k).split(':');return a.length===2&&+a[0]>=1&&+a[0]<=114&&+a[1]>=0&&/^\d+$/.test(a[1])}
 function tfGet(f){return fetch(f).then(function(r){if(!r.ok){TFE+=(TFE?', ':'')+f+' (HTTP '+r.status+')';throw 0}return r.json()},function(e){TFE+=(TFE?', ':'')+f+' (network)';throw 0})}
 function tfFetch(cb){cb(null)}
-function tfFetchS(s,cb,src){src=src||'ibn';var S0=TSRC[src],ck=src+s;if(TFC[ck])return cb(TFC[ck]);var Z=window[S0.z];if(Z&&Z[s]&&typeof __inf==='function'){__inf(Z[s]).then(function(j){TFC[ck]=j;cb(j)},function(){cb(null)});return}if(!TFPm[ck]){TFE='';TFPm[ck]=tfGet(S0.d+'/'+s+'.json')}TFPm[ck].then(function(j){TFC[ck]=j;cb(j)},function(){TFPm[ck]=null;cb(null)})}
+function tfFetchS(s,cb,src){src=src||'ibn';var S0=TSRC[src],ck=src+s;if(TFC[ck])return cb(TFC[ck]);var Z=window[S0.z];if(Z&&Z[s]&&typeof __inf==='function'){__inf(Z[s]).then(function(j){TFC[ck]=j;cb(j)},function(){cb(null)});return}var gs=S0.g[0];S0.g.forEach(function(x){if(x<=s)gs=x});var gk=src+'g'+gs;if(!TFPm[gk]){TFE='';TFPm[gk]=tfGet(S0.d+'-'+gs+'.json')}TFPm[gk].then(function(J){for(var q in J)TFC[src+q]=J[q];if(TFC[ck])cb(TFC[ck]);else cb(null)},function(){TFPm[gk]=null;cb(null)})}
 var CQ=null,CQP=null;
 function cqFetch(cb){if(!CQ&&window.CQD)CQ=window.CQD;if(CQ)return cb(CQ);if(!CQP)CQP=fetch('cquran.json').then(function(r){if(!r.ok)throw 0;return r.json()});CQP.then(function(j){CQ=j;cb(j)},function(){CQP=null;cb(null)})}
 function openCQ(k){var sc=document.getElementById('sc');window.__tfB=k;
@@ -1524,7 +1524,7 @@ function tfNext(k,d,src){var a=k.split(':'),s=+a[0],v=+a[1]+d;if(v<1)return null
 function openTafsir(k,src){src=src||'ibn';var S0=TSRC[src];var sc=document.getElementById('sc');window.__tfB=k;var a=k.split(':'),s=+a[0],TT=S0.t;
  function shell(){document.getElementById('ov').style.display='block';document.getElementById('sheet').style.display='block'}
  if(!TFC[src+s]){sc.textContent='';sc.appendChild(h('h2',{text:TT}));sc.appendChild(skel(7,1));shell();
-  tfFetchS(s,function(j){if(window.__tfB!==k)return;if(!j){sc.textContent='';sc.appendChild(h('h2',{text:TT}));sc.appendChild(h('p',{class:'mute',text:'Could not load the tafsir data for this surah. Missing or failed: '+(TFE||(S0.d+'/'+s+'.json'))+'. Make sure the '+S0.d+' folder is uploaded next to index.html, then fully close and reopen the app.'}));sc.appendChild(h('div',{class:'row'},h('button',{class:'btn alt',text:'Close',onclick:function(){openSheet(k)}})));return}openTafsir(k,src)},src);return}
+  tfFetchS(s,function(j){if(window.__tfB!==k)return;if(!j){sc.textContent='';sc.appendChild(h('h2',{text:TT}));sc.appendChild(h('p',{class:'mute',text:'Could not load the tafsir data for this surah. Missing or failed: '+(TFE||(S0.d+'/ files'))+'. Make sure the '+S0.d+' folder is uploaded next to index.html, then fully close and reopen the app.'}));sc.appendChild(h('div',{class:'row'},h('button',{class:'btn alt',text:'Close',onclick:function(){openSheet(k)}})));return}openTafsir(k,src)},src);return}
  var t=TFC[src+s];sc.textContent='';var ix=t.v[k]||[];
  var ttl=+a[1]?sname(s)+' · '+k:sname(s)+' · Introduction';
  sc.appendChild(h('h2',{text:TT}));
