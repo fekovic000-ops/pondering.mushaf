@@ -253,6 +253,8 @@ function jump(k){if(/:0$/.test(k))k=k.split(':')[0]+':1';var p=vpage(k);if(!p)re
 function vlabel(k){var a=k.split(':');if(a[1]==='0')return sname(+a[0])+' · Whole surah';return a[0]+':'+a[1]+' · '+sname(+a[0])}
 function sesView(m){
  if(!S.ses.length){m.appendChild(h('p',{class:'mute',text:'Your pondering session is empty. Search a word, then tap Add to session on the verses you want to compare.'}));return m}
+ var stt=h('input',{type:'text',placeholder:'Session title (optional)',maxlength:'120',style:'width:100%;padding:10px;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit'});stt.value=S.st[today()]||'';
+ function svT(){var v=stt.value.trim(),d=today();if(v)S.st[d]=v;else delete S.st[d];sv('qst',S.st)}stt.addEventListener('input',svT);stt.addEventListener('change',svT);m.appendChild(stt);
  m.appendChild(h('div',{class:'row',style:'margin:0 0 10px'},h('button',{class:'btn',text:'Whiteboard',onclick:openWB})));S.ses.forEach(function(k){var arr=notesFor(k);m.appendChild(h('div',{class:'card'},h('div',{class:'mute',text:vlabel(k)}),h('p',{class:'ar',style:'margin:0 0 6px',text:vtext(k)}),h('div',{class:'row'},h('button',{class:'btn alt',text:'Notes',onclick:function(){openSheet(k)}}),h('button',{class:'btn alt',text:'Open in Mushaf',onclick:function(){jump(k)}}),h('button',{class:'btn alt',text:'Remove',onclick:function(){toggleSes(k);render(true)}}))))});
  var ta=h('textarea',{placeholder:'Write a comparison note about these verses'}),msg=h('p',{class:'mute'}),sti=h('input',{type:'text',placeholder:'Title (optional)',maxlength:'120',style:'width:100%;padding:10px;margin:0 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit'});
  m.appendChild(h('h2',{text:'Comparison note',style:'margin-top:18px'}));m.appendChild(sti);m.appendChild(ta);
@@ -560,6 +562,12 @@ function hurufDetail(m,i){var r=HRF[i];
  m.appendChild(h('h2',{class:'ar nbig',text:r.a}));
  m.appendChild(h('p',{class:'mute',style:'text-align:center',text:r.l}));
  r.s.forEach(function(s,j){m.appendChild(h('button',{class:'nrow',onclick:function(){jump(s+':1')}},h('span',{class:'nn',text:String(j+1)}),h('span',{class:'na ar',text:sname(s)}),h('span',{class:'nc',text:'›'})))});
+
+ var LN={'ا':'أَلِف','ل':'لَام','م':'مِيم','ص':'صَاد','ر':'رَا','ك':'كَاف','ه':'هَا','ي':'يَا','ع':'عَيْن','ط':'طَا','س':'سِين','ح':'حَا','ق':'قَاف','ن':'نُون'};
+ m.appendChild(h('h2',{text:'The letters, one by one',style:'margin-top:22px'}));
+ var gr=h('div',{style:'display:flex;flex-wrap:wrap;gap:10px;justify-content:center;direction:rtl;margin:8px 0 6px'});
+ r.l.split(' ').forEach(function(c){gr.appendChild(h('div',{style:'min-width:76px;padding:12px 10px 8px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(224,180,90,.12),transparent);text-align:center'},h('div',{class:'ar',style:'font-size:44px;line-height:1.5;color:var(--gold)',text:c}),h('div',{class:'ar',style:'font-size:17px;opacity:.85',text:LN[c]||''})))});
+ m.appendChild(gr);
  return m}
 function hurufTab(){var m=h('div');
  if(!L||!W){m.appendChild(skel(8,1));return m}
@@ -1001,7 +1009,7 @@ function refsOf(text,k){var r=[],re=/⟦(\d+:\d+)⟧/g,m;while((m=re.exec(text))
 function nbody(text){var d=h('div',{class:'nb'}),re=/⟦(\d+:\d+)⟧/g,i=0,m;
  function tx(s){if(s)d.appendChild(h('span',{text:s}))}
  while((m=re.exec(text))){tx(text.slice(i,m.index));var k=m[1],t=vtext(k);
-  d.appendChild(t?h('div',{class:'vq',onclick:function(){openSheet(k)}},h('small',{text:'﴿'+k+'﴾ · '+vlabel(k).split(' · ')[1]}),h('p',{class:'ar',text:t})):h('span',{class:'mute',text:'['+k+']'}));i=m.index+m[0].length}
+  d.appendChild(t?h('div',{class:'vq',onclick:function(){openSheet(k)}},h('small',{},h('span',{dir:'rtl',style:'unicode-bidi:isolate;display:inline-block',text:'﴿'+k+'﴾'}),document.createTextNode(' · '+vlabel(k).split(' · ')[1])),h('p',{class:'ar',text:t})):h('span',{class:'mute',text:'['+k+']'}));i=m.index+m[0].length}
  tx(text.slice(i));return d}
 function stopen(){return !!document.getElementById('sheet').style.display&&document.getElementById('sheet').style.display!=='none'}
 function after(rebuild){render(true);if(S.open)openSheet(S.open);else if(S.gopen)openGroup(true);else if(rebuild)rebuild()}
@@ -1097,7 +1105,7 @@ function openGroup(keep){var g=gkeys();if(!g.length)return;S.open=null;S.gopen=t
  sc.appendChild(editor({k:g[0],g:g}));
  document.getElementById('ov').style.display='block';document.getElementById('sheet').style.display='block'}
 function toggleGM(){S.gm=!S.gm;S.gn=0;S.sel=null;closeSheet();render(true)}
-function tapG(k){var i=gidx()[k];if(i==null)return;if(!S.gn){S.ga=i;S.gs=i;S.gn=1}else{S.gs=Math.min(S.ga,i);S.gn=Math.abs(i-S.ga)+1}render(true)}
+function tapG(k){var i=gidx()[k];if(i==null)return;if(S.gn&&i>=S.gs&&i<S.gs+S.gn){if(S.gn===1){S.gn=0}else if(i===S.gs){S.gs++;S.gn--;S.ga=S.gs}else{S.gn=i-S.gs;S.ga=S.gs}render(true);return}if(!S.gn){S.ga=i;S.gs=i;S.gn=1}else{S.gs=Math.min(S.ga,i);S.gn=Math.abs(i-S.ga)+1}render(true)}
 function tap(k){return function(){if(Date.now()-(window.__sw||0)<600)return;if(S.gm){tapG(k);return}S.sel=k;document.querySelectorAll('.sheet [data-k]').forEach(function(e){e.classList.toggle('sel',e.getAttribute('data-k')===k)});openSheet(k)}}
 function gbar(){var g=S.gn?gkeys():[],b=h('div',{class:'bar gbar'});
  b.appendChild(h('div',{class:'gi',text:S.gn?S.gn+(S.gn===1?' verse':' verses')+' selected · '+g[0]+(S.gn>1?' – '+g[g.length-1]:''):'Tap the first verse, then tap the last verse of the group'}));
@@ -1114,8 +1122,13 @@ function review(){var m=h('div');
   m.appendChild(h('div',{class:'row',style:'margin:0 0 10px'},h('button',{class:'btn',text:'Whiteboard',onclick:function(){openWB(S.date)}})));m.appendChild(sti);m.appendChild(h('div',{class:'row'},h('button',{class:'btn alt mini',text:'Save title',onclick:function(){var v=sti.value.trim();if(v)S.st[S.date]=v;else delete S.st[S.date];sv('qst',S.st);stm.textContent='Saved.'}}),stm));
   var day=S.n.filter(function(n){return n.date===S.date}),keys=[];
   day.forEach(function(n){if(keys.indexOf(n.k)<0)keys.push(n.k)});keys.sort(cmp);
-  keys.forEach(function(k){var c=h('div',{class:'card'},h('p',{class:'ar',text:vtext(k)||k}),h('div',{class:'mute',text:vk(k)}));
-   day.filter(function(n){return n.k===k}).sort(function(a,b){return a.ts-b.ts}).forEach(function(n){c.appendChild(noteEl(n,false))});
+  function mvN(kn,i,dir){var j=i+dir;if(j<0||j>=kn.length)return;var t=kn[i];kn[i]=kn[j];kn[j]=t;kn.forEach(function(x,z){x.ord=z});sv('qn',S.n);render(true)}
+  var SO=ld('qso',{}),so=SO[S.date];if(so){keys.sort(function(x,y){var i=so.indexOf(x),j=so.indexOf(y);if(i<0&&j<0)return cmp(x,y);if(i<0)return 1;if(j<0)return -1;return i-j})}
+  function mvK(k,dir){var i=keys.indexOf(k),j=i+dir;if(j<0||j>=keys.length)return;var t=keys[i];keys[i]=keys[j];keys[j]=t;SO[S.date]=keys.slice();sv('qso',SO);render(true)}
+  function arw(f){return h('button',{class:'btn alt mini',style:'min-width:40px;padding:4px 10px',text:f.t,onclick:f.f})}
+  keys.forEach(function(k,ki){var c=h('div',{class:'card'},keys.length>1?h('div',{class:'row',style:'justify-content:flex-end;margin:0 0 4px'},arw({t:'↑',f:function(){mvK(k,-1)}}),arw({t:'↓',f:function(){mvK(k,1)}})):null,h('p',{class:'ar',text:vtext(k)||k}),h('div',{class:'mute',text:vk(k)}));
+   var kn=day.filter(function(n){return n.k===k}).sort(function(a,b){return (a.ord!=null?a.ord:a.ts)-(b.ord!=null?b.ord:b.ts)});
+   kn.forEach(function(n,ni){c.appendChild(noteEl(n,false));if(kn.length>1)c.appendChild(h('div',{class:'row',style:'justify-content:flex-end;margin:-4px 0 6px'},h('small',{class:'mute',text:'note order'}),arw({t:'↑',f:function(){mvN(kn,ni,-1)}}),arw({t:'↓',f:function(){mvN(kn,ni,1)}})))});
    c.appendChild(h('div',{class:'row'},h('button',{class:'btn alt',text:'Open verse and history',onclick:function(){openSheet(k)}}),h('button',{class:'btn alt',text:'Open surah',onclick:function(){S.rv='z';S.sur=+k.split(':')[0];S.date=null;render();window.scrollTo(0,0)}})));m.appendChild(c)});
   return m}
  if(S.sur){var sn=S.sur;
@@ -1396,11 +1409,12 @@ document.addEventListener('touchend',function(e){if(!on)return;on=false;if(e.tou
  window.addEventListener('orientationchange',function(){if(SZ!==1)setSZ(1)})})();
 
 /* Tafsir al-Tahrir wa al-Tanwir (Ibn Ashur), vol. 1 - per verse */
-var TF=null,TFP=null,TFK=null;
-function tfKeys(){if(TFK)return TFK;TFK={};try{JSON.parse(document.getElementById('tfk').textContent).forEach(function(k){TFK[k]=1})}catch(x){}return TFK}
-function tfHas(k){return !!tfKeys()[k]}
-var TFE='';function tfGet(f){return fetch(f).then(function(r){if(!r.ok){TFE+=(TFE?', ':'')+f+' (HTTP '+r.status+')';throw 0}return r.json()},function(e){TFE+=(TFE?', ':'')+f+' (network)';throw 0})}
-function tfFetch(cb){if(!TF&&window.TFD)TF=window.TFD;if(TF)return cb(TF);if(!TFP){TFE='';TFP=tfGet('tafsir.json').then(function(a){var q=[];for(var i=2;i<=(a.p||0)+1;i++)q.push(tfGet('tafsir'+i+'.json'));return Promise.all(q).then(function(b){b.forEach(function(x){a.s=a.s.concat(x.s)});return a})})}TFP.then(function(j){TF=j;cb(j)},function(){TFP=null;cb(null)})}
+var TFC={},TFPm={},TFE='';
+var TSRC={ibn:{t:'Tafsir al-Tahrir wa al-Tanwir',d:'tahrir',z:'TFZS',c:'Ibn Ashur, al-Tahrir wa al-Tanwir (al-Dar al-Tunisiyya, Tunis)'},qur:{t:'Tafsir al-Qurtubi (al-Jami li-Ahkam al-Quran)',d:'qurtubi',z:'QTZS',c:'al-Qurtubi, al-Jami li-Ahkam al-Quran (Dar al-Kutub al-Misriyya, Cairo, 2nd ed.)'}};
+function tfHas(k){var a=String(k).split(':');return a.length===2&&+a[0]>=1&&+a[0]<=114&&+a[1]>=0&&/^\d+$/.test(a[1])}
+function tfGet(f){return fetch(f).then(function(r){if(!r.ok){TFE+=(TFE?', ':'')+f+' (HTTP '+r.status+')';throw 0}return r.json()},function(e){TFE+=(TFE?', ':'')+f+' (network)';throw 0})}
+function tfFetch(cb){cb(null)}
+function tfFetchS(s,cb,src){src=src||'ibn';var S0=TSRC[src],ck=src+s;if(TFC[ck])return cb(TFC[ck]);var Z=window[S0.z];if(Z&&Z[s]&&typeof __inf==='function'){__inf(Z[s]).then(function(j){TFC[ck]=j;cb(j)},function(){cb(null)});return}if(!TFPm[ck]){TFE='';TFPm[ck]=tfGet(S0.d+'/'+s+'.json')}TFPm[ck].then(function(j){TFC[ck]=j;cb(j)},function(){TFPm[ck]=null;cb(null)})}
 var CQ=null,CQP=null;
 function cqFetch(cb){if(!CQ&&window.CQD)CQ=window.CQD;if(CQ)return cb(CQ);if(!CQP)CQP=fetch('cquran.json').then(function(r){if(!r.ok)throw 0;return r.json()});CQP.then(function(j){CQ=j;cb(j)},function(){CQP=null;cb(null)})}
 function openCQ(k){var sc=document.getElementById('sc');window.__tfB=k;
@@ -1414,7 +1428,7 @@ function openCQ(k){var sc=document.getElementById('sc');window.__tfB=k;
  var nav=h('div',{class:'row',style:'margin:0 0 8px'});
  if(v>1)nav.appendChild(h('button',{class:'btn alt mini',text:'› '+s+':'+(v-1),onclick:function(){openCQ(s+':'+(v-1));sc.scrollTop=0}}));
  if(v<arr.length)nav.appendChild(h('button',{class:'btn alt mini',text:s+':'+(v+1)+' ‹',onclick:function(){openCQ(s+':'+(v+1));sc.scrollTop=0}}));
- if(tfHas(k))nav.appendChild(h('button',{class:'btn alt mini',text:'Ibn Ashur (Arabic)',onclick:function(){openTafsir(k)}}));
+ if(tfHas(k)){nav.appendChild(h('button',{class:'btn alt mini',text:'Ibn Ashur (Arabic)',onclick:function(){openTafsir(k)}}));nav.appendChild(h('button',{class:'btn alt mini',text:'al-Qurtubi (Arabic)',onclick:function(){openTafsir(k,'qur')}}))}
  sc.appendChild(nav);
  var p=h('p',{class:'cqt',dir:'ltr',style:'direction:ltr;text-align:left;font-size:17px;line-height:1.75;margin:6px 0 12px'}),ns=[];
  txt.split(/\[(\d+)\]/).forEach(function(x,i){if(i%2){ns.push(x);p.appendChild(h('sup',{class:'fnm',text:x}))}else if(x)p.appendChild(document.createTextNode(x))});
@@ -1495,36 +1509,39 @@ function openZilal(k){var sc=document.getElementById('sc');window.__tfB=k;var T=
  sc.appendChild(h('div',{class:'row'},h('button',{class:'btn alt',text:'Close',onclick:function(){window.__zlW=null;openSheet(k)}})));
  shell();sc.scrollTop=0;if(tgt)setTimeout(function(){try{tgt.scrollIntoView({block:'start'})}catch(e){}},80)}
 (function(){document.addEventListener('click',function(){document.querySelectorAll('.tfm').forEach(function(m){m.style.display='none'})})})();
-function tfBtn(k){var zero=/:0$/.test(k),ar=tfHas(k);if(zero){var zs=h('span',{});if(ar)zs.appendChild(h('button',{class:'btn alt mini',style:'margin:8px 0 0 8px',text:'Tafsir (Ibn Ashur)',onclick:function(){openTafsir(k)}}));if(zHas(k))zs.appendChild(h('button',{class:'btn alt mini',style:'margin:8px 0 0 8px',text:'\u0641\u064a \u0638\u0644\u0627\u0644 \u0627\u0644\u0642\u0631\u0622\u0646',onclick:function(){openZilal(k)}}));return zs.firstChild?zs:null}
+function tfBtn(k){var zero=/:0$/.test(k),ar=tfHas(k);if(zero){var zs=h('span',{});if(ar){zs.appendChild(h('button',{class:'btn alt mini',style:'margin:8px 0 0 8px',text:'Tafsir (Ibn Ashur)',onclick:function(){openTafsir(k)}}));zs.appendChild(h('button',{class:'btn alt mini',style:'margin:8px 0 0 8px',text:'Tafsir (al-Qurtubi)',onclick:function(){openTafsir(k,'qur')}}))}if(zHas(k))zs.appendChild(h('button',{class:'btn alt mini',style:'margin:8px 0 0 8px',text:'\u0641\u064a \u0638\u0644\u0627\u0644 \u0627\u0644\u0642\u0631\u0622\u0646',onclick:function(){openZilal(k)}}));return zs.firstChild?zs:null}
  var w=h('span',{class:'tfw'}),b=h('button',{class:'btn alt mini',text:'Tafsir ▾'}),m=h('div',{class:'tfm'});
  function opt(a,bn,on,off){var o=h('button',{class:'btn alt mini tfo',onclick:function(e){e.stopPropagation();m.style.display='none';if(!off)on()}},h('span',{text:a}),h('small',{text:' '+bn}));if(off)o.disabled=true;return o}
  m.appendChild(opt('The Clear Quran','(English)',function(){openCQ(k)}));
  m.appendChild(opt('Ibn Ashur','(Arabic)',function(){openTafsir(k)},!ar));
+ m.appendChild(opt('al-Qurtubi','(Arabic)',function(){openTafsir(k,'qur')},!ar));
  m.appendChild(opt('\u0641\u064a \u0638\u0644\u0627\u0644 \u0627\u0644\u0642\u0631\u0622\u0646','(Arabic)',function(){openZilal(k)},!zHas(k)));
  b.onclick=function(e){e.stopPropagation();var o=m.style.display==='block';document.querySelectorAll('.tfm').forEach(function(x){x.style.display='none'});document.querySelectorAll('body>.tfm').forEach(function(x){if(x!==m)x.remove()});if(o)return;if(m.parentNode!==document.body)document.body.appendChild(m);
   var r=b.getBoundingClientRect(),W=Math.min(280,innerWidth-24);m.style.cssText='display:block;position:fixed;z-index:200;width:'+W+'px;min-width:0;top:'+Math.min(r.bottom+6,innerHeight-130)+'px;left:'+Math.max(12,Math.min(r.left,innerWidth-W-12))+'px;right:auto;margin:0';
   var sc=document.getElementById('sc');if(sc)sc.addEventListener('scroll',function f(){m.style.display='none';sc.removeEventListener('scroll',f)})};
  w.appendChild(b);w.appendChild(m);return w}
-function tfNext(k,d){var a=k.split(':'),s=+a[0],v=+a[1]+d;var c=s+':'+v;if(tfHas(c))return c;return null}
-function openTafsir(k){var sc=document.getElementById('sc');window.__tfB=k;
- if(!TF){sc.textContent='';sc.appendChild(h('h2',{text:'Tafsir al-Tahrir wa al-Tanwir'}));sc.appendChild(skel(7,1));document.getElementById('ov').style.display='block';document.getElementById('sheet').style.display='block';
-  tfFetch(function(j){if(!j){sc.textContent='';sc.appendChild(h('h2',{text:'Tafsir al-Tahrir wa al-Tanwir'}));sc.appendChild(h('p',{class:'mute',text:'Could not load the tafsir data. Missing or failed: '+(TFE||'tafsir.json')+'. Make sure every tafsir file (tafsir.json, tafsir2.json, tafsir3.json, tafsir4.json, tafsir5.json) is uploaded next to index.html, then fully close and reopen the app.'}));sc.appendChild(h('div',{class:'row'},h('button',{class:'btn alt',text:'Close',onclick:function(){openSheet(k)}})));return}openTafsir(k)});return}
- var t=TF;sc.textContent='';var ix=t.v[k]||[];
- var a=k.split(':'),ttl=+a[1]?sname(+a[0])+' · '+k:sname(+a[0])+' · Introduction';
- sc.appendChild(h('h2',{text:'Tafsir al-Tahrir wa al-Tanwir'}));
+function tfNext(k,d,src){var a=k.split(':'),s=+a[0],v=+a[1]+d;if(v<1)return null;var c=s+':'+v;var T=TFC[(src||'ibn')+s];if(T&&T.v[c])return c;return null}
+function openTafsir(k,src){src=src||'ibn';var S0=TSRC[src];var sc=document.getElementById('sc');window.__tfB=k;var a=k.split(':'),s=+a[0],TT=S0.t;
+ function shell(){document.getElementById('ov').style.display='block';document.getElementById('sheet').style.display='block'}
+ if(!TFC[src+s]){sc.textContent='';sc.appendChild(h('h2',{text:TT}));sc.appendChild(skel(7,1));shell();
+  tfFetchS(s,function(j){if(window.__tfB!==k)return;if(!j){sc.textContent='';sc.appendChild(h('h2',{text:TT}));sc.appendChild(h('p',{class:'mute',text:'Could not load the tafsir data for this surah. Missing or failed: '+(TFE||(S0.d+'/'+s+'.json'))+'. Make sure the '+S0.d+' folder is uploaded next to index.html, then fully close and reopen the app.'}));sc.appendChild(h('div',{class:'row'},h('button',{class:'btn alt',text:'Close',onclick:function(){openSheet(k)}})));return}openTafsir(k,src)},src);return}
+ var t=TFC[src+s];sc.textContent='';var ix=t.v[k]||[];
+ var ttl=+a[1]?sname(s)+' · '+k:sname(s)+' · Introduction';
+ sc.appendChild(h('h2',{text:TT}));
  sc.appendChild(h('p',{class:'mute',style:'margin:0 0 8px',text:ttl}));
  var bp=[];ix.forEach(function(n){t.s[n].forEach(function(x){if(typeof x==='number')bp.push(x)})});
- function pl(x){return 'vol. '+(Math.floor(x/10000)+1)+', '+'p. '+(x%10000)}var rng=bp.length?(bp[0]===bp[bp.length-1]?pl(bp[0]):(Math.floor(bp[0]/10000)===Math.floor(bp[bp.length-1]/10000)?pl(bp[0]).replace('p. ','pp. ')+'\u2013'+(bp[bp.length-1]%10000):pl(bp[0])+' \u2013 '+pl(bp[bp.length-1]))):'',grp=t.g.indexOf(k)>=0;
- sc.appendChild(h('p',{class:'mute',style:'font-size:12.5px;margin:0 0 10px',text:'Ibn Ashur (Dar Ibn Hazm), '+rng+'. '+(grp?'This verse has no heading of its own in the scanned text, so this is the section that contains it. ':'')+'Text is from OCR of the printed book and may contain errors.'}));
- var nav=h('div',{class:'row',style:'margin:0 0 8px'}),pv=+a[1]?tfNext(k,-1):null,nx=+a[1]?tfNext(k,1):null;
- if(pv)nav.appendChild(h('button',{class:'btn alt mini',text:'› '+pv,onclick:function(){openTafsir(pv);sc.scrollTop=0}}));
- if(nx)nav.appendChild(h('button',{class:'btn alt mini',text:nx+' ‹',onclick:function(){openTafsir(nx);sc.scrollTop=0}}));
+ function pl(x){return 'vol. '+(Math.floor(x/10000)+1)+', '+'p. '+(x%10000)}var rng=bp.length?(bp[0]===bp[bp.length-1]?pl(bp[0]):(Math.floor(bp[0]/10000)===Math.floor(bp[bp.length-1]/10000)?pl(bp[0]).replace('p. ','pp. ')+'–'+(bp[bp.length-1]%10000):pl(bp[0])+' – '+pl(bp[bp.length-1]))):'',grp=t.g.indexOf(k)>=0;
+ var cv='';if(ix.length&&+a[1]){var r0=t.r[ix[0]];if(r0&&r0[1]>r0[0])cv='This commentary covers verses '+s+':'+r0[0]+' to '+s+':'+r0[1]+'. '}
+ sc.appendChild(h('p',{class:'mute',style:'font-size:12.5px;margin:0 0 10px',text:S0.c+', '+rng+'. '+cv+(grp?'This verse has no heading of its own in the book, so this is the section that contains it. ':'')+'Text from the digital edition (al-Maktaba al-Shamela).'+(+a[1]===0&&!ix.some(function(n){return t.s[n].length})?' (This surah has no separate introduction in the text.)':'')}));
+ var nav=h('div',{class:'row',style:'margin:0 0 8px'}),pv=+a[1]?tfNext(k,-1,src):null,nx=+a[1]?tfNext(k,1,src):null;
+ if(pv)nav.appendChild(h('button',{class:'btn alt mini',text:'› '+pv,onclick:function(){openTafsir(pv,src);sc.scrollTop=0}}));
+ if(nx)nav.appendChild(h('button',{class:'btn alt mini',text:nx+' ‹',onclick:function(){openTafsir(nx,src);sc.scrollTop=0}}));
  sc.appendChild(nav);
- var body=h('div',{class:'tfx'});
- ix.forEach(function(n){t.s[n].forEach(function(x){if(typeof x==='number')body.appendChild(h('div',{class:'tfp',text:'\u2014 '+'vol. '+(Math.floor(x/10000)+1)+', p. '+(x%10000)+' \u2014'}));else body.appendChild(h('p',{text:x}))})});
+ var body=h('div',{class:'tfx'}),FN=/^\(\s*[٠-٩\d]+\s*\)/;
+ ix.forEach(function(n){t.s[n].forEach(function(x){if(typeof x==='number')body.appendChild(h('div',{class:'tfp',text:'— vol. '+(Math.floor(x/10000)+1)+', p. '+(x%10000)+' —'}));else if(typeof x==='object')body.appendChild(h('h3',{style:'margin:16px 0 6px;font-size:17px;color:var(--gold)',text:x[1]}));else body.appendChild(h('p',FN.test(x)?{class:'tff',style:'font-size:14px;opacity:.78',text:x}:{text:x}))})});
  sc.appendChild(body);
  sc.appendChild(h('div',{class:'row'},h('button',{class:'btn alt',text:'Close',onclick:function(){openSheet(k)}})));
- document.getElementById('ov').style.display='block';document.getElementById('sheet').style.display='block';sc.scrollTop=0}
+ shell();sc.scrollTop=0}
 
 (function(){var cs=closeSheet,os=openSheet;closeSheet=function(){window.__tfB=null;return cs.apply(this,arguments)};openSheet=function(){window.__tfB=null;return os.apply(this,arguments)};
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='ov'&&window.__tfB){e.stopImmediatePropagation();e.preventDefault();var k=window.__tfB;window.__tfB=null;openSheet(k)}},true)})();
@@ -1902,7 +1919,7 @@ P.push([/^(\d+) verses? found\. Tap one to insert it\.$/,function(m){return 'ت�
 P.push([/^Merged (\d+) sessions\.$/,function(m){return 'تم دمج '+m[1]+' جلسات.'}]);
 P.push([/^Duplicated (\d+) sessions\.$/,function(m){return 'تم تكرار '+m[1]+' جلسات.'}]);
 P.push([/^Copied (\d+) sessions to the clipboard\.$/,function(m){return 'تم نسخ '+m[1]+' جلسات إلى الحافظة.'}]);
-Object.assign(D,{'Text':'نص','Delete text':'حذف النص','The letters that open 29 surahs. Tap one to see the surahs that begin with it.':'الحروف التي تفتتح بها 29 سورة. اضغط على أحدها لترى السور التي تبدأ به.','Disjointed Letters':'الحروف المقطعة','‹ All letters':'‹ كل الحروف','Tap a surah to open every verse about this person in it, in order, including the verses that only mention the name.':'اضغط على سورة لترى كل آياتها التي تتحدث عن هذا الشخص بالترتيب، بما فيها الآيات التي تذكر الاسم فقط.','Add all to session':'أضف الكل إلى الجلسة','The letters that open 29 surahs. Tap one to see every surah that begins with it, with an introduction to each.':'الحروف التي تفتتح بها 29 سورة. اضغط على أحدها لترى كل السور التي تبدأ به، مع مقدمة لكل سورة.','Read the full introduction':'اقرأ المقدمة كاملة','Go to the surah':'اذهب إلى السورة','The surah that begins with these letters.':'السورة التي تبدأ بهذه الحروف.','Introduction · Ibn Ashur (OCR text, may contain errors)':'مقدمة السورة · ابن عاشور (نص ممسوح ضوئيًا وقد يحتوي أخطاء)','The introduction could not be loaded.':'تعذر تحميل المقدمة.','No introduction available.':'لا توجد مقدمة.','＋ Verse':'＋ آية','Add to whiteboard':'أضف إلى السبورة','e.g. 2:255 or 2:255-257, 3:18':'مثال: 2:255 أو 2:255-257 أو 3:18','Type a verse like 2:255':'اكتب آية مثل 2:255','Whiteboard':'السبورة','✋ Move':'✋ تحريك','✎ Draw':'✎ رسم','⌫ Erase':'⌫ ممحاة','↶ Undo':'↶ تراجع','⤢ Fit':'⤢ ملاءمة','⊞ Arrange':'⊞ ترتيب','Clear drawing':'مسح الرسم','Tap again to clear':'اضغط مرة أخرى للمسح','Pencil draws · fingers move verses and pan · pinch out for more space':'القلم للرسم · الأصابع لتحريك الآيات والتنقل · صغّر بالقرص للحصول على مساحة أكبر','Notes & more':'الملاحظات والمزيد','The English translation could not be loaded.':'تعذر تحميل الترجمة الإنجليزية.','Delete':'حذف','Delete selected':'حذف المحدد'});P.push([/^Tap again to delete (\d+)$/,function(m){return 'اضغط مرة أخرى لحذف '+m[1]}]);P.push([/^Deleted (\d+) sessions\.$/,function(m){return 'تم حذف '+m[1]+' جلسات.'}]);P.push([/^Added (\d+) verses?\.$/,function(m){return 'تمت إضافة '+m[1]+' آية.'}]);P.push([/^Could not find: (.+)$/,function(m){return 'تعذر العثور على: '+m[1]}]);P.push([/^The (\d+) surahs that begin with these letters, in Mushaf order\..*$/,function(m){return m[1]+' سور تبدأ بهذه الحروف، بترتيب المصحف. تظهر لكل سورة آيتها الأولى ثم مقدمة من تفسير التحرير والتنوير لابن عاشور.'}]);P.push([/^(\d+) surahs?$/,function(m){return m[1]+(m[1]==='1'?' سورة':' سور')}]);P.push([/^Save as one note on (\d+) verses$/,function(m){return 'احفظ كملاحظة واحدة على '+m[1]+' آية'}]);P.push([/^Saved as one note on (\d+) verses\.$/,function(m){return 'تم الحفظ كملاحظة واحدة على '+m[1]+' آية.'}]);P.push([/^Saved on (\d+) verses\.$/,function(m){return 'تم الحفظ على '+m[1]+' آية.'}]);
+Object.assign(D,{'The letters, one by one':'الحروف واحدًا واحدًا','Session title (optional)':'عنوان الجلسة (اختياري)','note order':'ترتيب الملاحظة','Text':'نص','Delete text':'حذف النص','The letters that open 29 surahs. Tap one to see the surahs that begin with it.':'الحروف التي تفتتح بها 29 سورة. اضغط على أحدها لترى السور التي تبدأ به.','Disjointed Letters':'الحروف المقطعة','‹ All letters':'‹ كل الحروف','Tap a surah to open every verse about this person in it, in order, including the verses that only mention the name.':'اضغط على سورة لترى كل آياتها التي تتحدث عن هذا الشخص بالترتيب، بما فيها الآيات التي تذكر الاسم فقط.','Add all to session':'أضف الكل إلى الجلسة','The letters that open 29 surahs. Tap one to see every surah that begins with it, with an introduction to each.':'الحروف التي تفتتح بها 29 سورة. اضغط على أحدها لترى كل السور التي تبدأ به، مع مقدمة لكل سورة.','Read the full introduction':'اقرأ المقدمة كاملة','Go to the surah':'اذهب إلى السورة','The surah that begins with these letters.':'السورة التي تبدأ بهذه الحروف.','Introduction · Ibn Ashur (OCR text, may contain errors)':'مقدمة السورة · ابن عاشور (نص ممسوح ضوئيًا وقد يحتوي أخطاء)','The introduction could not be loaded.':'تعذر تحميل المقدمة.','No introduction available.':'لا توجد مقدمة.','＋ Verse':'＋ آية','Add to whiteboard':'أضف إلى السبورة','e.g. 2:255 or 2:255-257, 3:18':'مثال: 2:255 أو 2:255-257 أو 3:18','Type a verse like 2:255':'اكتب آية مثل 2:255','Whiteboard':'السبورة','✋ Move':'✋ تحريك','✎ Draw':'✎ رسم','⌫ Erase':'⌫ ممحاة','↶ Undo':'↶ تراجع','⤢ Fit':'⤢ ملاءمة','⊞ Arrange':'⊞ ترتيب','Clear drawing':'مسح الرسم','Tap again to clear':'اضغط مرة أخرى للمسح','Pencil draws · fingers move verses and pan · pinch out for more space':'القلم للرسم · الأصابع لتحريك الآيات والتنقل · صغّر بالقرص للحصول على مساحة أكبر','Notes & more':'الملاحظات والمزيد','The English translation could not be loaded.':'تعذر تحميل الترجمة الإنجليزية.','Delete':'حذف','Delete selected':'حذف المحدد'});P.push([/^Tap again to delete (\d+)$/,function(m){return 'اضغط مرة أخرى لحذف '+m[1]}]);P.push([/^Deleted (\d+) sessions\.$/,function(m){return 'تم حذف '+m[1]+' جلسات.'}]);P.push([/^Added (\d+) verses?\.$/,function(m){return 'تمت إضافة '+m[1]+' آية.'}]);P.push([/^Could not find: (.+)$/,function(m){return 'تعذر العثور على: '+m[1]}]);P.push([/^The (\d+) surahs that begin with these letters, in Mushaf order\..*$/,function(m){return m[1]+' سور تبدأ بهذه الحروف، بترتيب المصحف. تظهر لكل سورة آيتها الأولى ثم مقدمة من تفسير التحرير والتنوير لابن عاشور.'}]);P.push([/^(\d+) surahs?$/,function(m){return m[1]+(m[1]==='1'?' سورة':' سور')}]);P.push([/^Save as one note on (\d+) verses$/,function(m){return 'احفظ كملاحظة واحدة على '+m[1]+' آية'}]);P.push([/^Saved as one note on (\d+) verses\.$/,function(m){return 'تم الحفظ كملاحظة واحدة على '+m[1]+' آية.'}]);P.push([/^Saved on (\d+) verses\.$/,function(m){return 'تم الحفظ على '+m[1]+' آية.'}]);
 function tr(s){var t=s.trim();if(!t)return s;var o=D[t];if(o===undefined&&t.indexOf(' · ')>0&&/^(\d+ (verses?|related|hadith)|not stated)( · .*)*$/.test(t)){o=t.split(' · ').map(function(x){var y=tr(x);return y}).join(' · ')}if(o===undefined)for(var i=0;i<P.length;i++){var m=t.match(P[i][0]);if(m){o=P[i][1](m);break}}
  if(o===undefined)return s;var lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0];return lead+nd(o)+trail}
 window.tr=tr;
